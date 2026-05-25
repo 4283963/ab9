@@ -1,0 +1,14 @@
+{
+  "name": "restaurant-menu-system",
+  "version": "1.0.0",
+  "description": "涉外餐厅菜单管理系统",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "ws": "^8.16.0",
+    "uuid": "^9.0.0"
+  }
+}

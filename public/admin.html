@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>涉外餐厅菜单管理 - 后台</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #f5f5f7; color: #1d1d1f; }
+.container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+.header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px 30px; border-radius: 16px; margin-bottom: 24px; box-shadow: 0 4px 20px rgba(102, 126, 234, 0.3); }
+.header h1 { font-size: 24px; margin-bottom: 6px; }
+.header p { opacity: 0.9; font-size: 14px; }
+.status-bar { display: flex; gap: 16px; margin-top: 14px; }
+.status-item { display: flex; align-items: center; gap: 6px; font-size: 13px; background: rgba(255,255,255,0.2); padding: 6px 12px; border-radius: 20px; }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; }
+.status-dot.offline { background: #9ca3af; }
+.main-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.panel { background: white; border-radius: 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); overflow: hidden; }
+.panel-header { padding: 18px 24px; border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between; align-items: center; }
+.panel-header h2 { font-size: 17px; font-weight: 600; }
+.panel-body { padding: 24px; }
+.form-group { margin-bottom: 16px; }
+.form-group label { display: block; margin-bottom: 6px; font-size: 14px; color: #6b7280; font-weight: 500; }
+.form-group input { width: 100%; padding: 12px 14px; border: 2px solid #e5e7eb; border-radius: 10px; font-size: 15px; transition: border-color 0.2s; }
+.form-group input:focus { outline: none; border-color: #667eea; }
+.translation-preview { background: #f9fafb; border-radius: 10px; padding: 14px; margin-top: 8px; }
+.translation-row { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
+.translation-row:last-child { margin-bottom: 0; }
+.translation-lang { font-size: 12px; color: #6b7280; min-width: 40px; padding: 2px 8px; background: #e5e7eb; border-radius: 4px; text-align: center; }
+.translation-text { font-size: 14px; color: #374151; }
+.btn { padding: 12px 24px; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+.btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4); }
+.btn-danger { background: #ef4444; color: white; padding: 6px 12px; font-size: 13px; }
+.btn-danger:hover { background: #dc2626; }
+.btn-secondary { background: #f3f4f6; color: #374151; }
+.btn-secondary:hover { background: #e5e7eb; }
+.dish-list { list-style: none; }
+.dish-item { display: flex; justify-content: space-between; align-items: center; padding: 16px; border: 1px solid #f0f0f0; border-radius: 12px; margin-bottom: 10px; transition: all 0.2s; }
+.dish-item:hover { border-color: #e5e7eb; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+.dish-info { flex: 1; }
+.dish-name-zh { font-size: 16px; font-weight: 600; color: #1d1d1f; margin-bottom: 4px; }
+.dish-name-trans { font-size: 13px; color: #6b7280; }
+.dish-name-trans span { margin-right: 12px; }
+.dish-price { font-size: 20px; font-weight: 700; color: #667eea; margin-right: 16px; }
+.dish-actions { display: flex; gap: 8px; }
+.empty-state { text-align: center; padding: 40px 20px; color: #9ca3af; }
+.empty-state svg { width: 48px; height: 48px; margin-bottom: 12px; opacity: 0.5; }
+.layout-info { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 10px; }
+.layout-info-item { background: #f3f4f6; padding: 8px 14px; border-radius: 8px; font-size: 13px; color: #6b7280; }
+.layout-info-item strong { color: #1d1d1f; margin-left: 4px; }
+.theme-panel { margin-top: 24px; }
+.theme-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.theme-header h3 { font-size: 16px; font-weight: 600; }
+.current-theme { font-size: 13px; color: #6b7280; }
+.theme-buttons { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; }
+.theme-btn { padding: 14px 10px; border: 2px solid #e5e7eb; border-radius: 10px; cursor: pointer; transition: all 0.2s; background: white; text-align: center; }
+.theme-btn:hover { border-color: #667eea; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+.theme-btn.active { border-color: #667eea; background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 100%); }
+.theme-btn-emoji { font-size: 28px; margin-bottom: 4px; }
+.theme-btn-name { font-size: 13px; font-weight: 500; color: #374151; }
+@media (max-width: 900px) {
+  .main-layout { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>🍽️ 涉外餐厅菜单管理系统</h1>
+    <p>输入中文菜名，自动生成英文/日文翻译，统一排版推送到平板和打印机</p>
+    <div class="status-bar">
+      <div class="status-item"><span class="status-dot" id="serverStatus"></span> 服务器</div>
+      <div class="status-item"><span class="status-dot offline" id="tabletStatus"></span> 平板点餐机</div>
+      <div class="status-item"><span class="status-dot offline" id="printerStatus"></span> 后厨打印机</div>
+    </div>
+  </div>
+
+  <div class="main-layout">
+    <div class="panel">
+      <div class="panel-header">
+        <h2>➕ 添加菜品</h2>
+      </div>
+      <div class="panel-body">
+        <div class="form-group">
+          <label>中文菜名</label>
+          <input type="text" id="dishName" placeholder="例如：宫保鸡丁" oninput="previewTranslation()">
+        </div>
+        <div class="form-group">
+          <label>价格 (元)</label>
+          <input type="number" id="dishPrice" placeholder="例如：58" min="0" step="0.01">
+        </div>
+        <div class="translation-preview" id="translationPreview" style="display:none;">
+          <div class="translation-row">
+            <span class="translation-lang">EN</span>
+            <span class="translation-text" id="previewEn"></span>
+          </div>
+          <div class="translation-row">
+            <span class="translation-lang">JP</span>
+            <span class="translation-text" id="previewJp"></span>
+          </div>
+        </div>
+        <button class="btn btn-primary" style="width:100%; margin-top: 16px;" onclick="addDish()">添加到菜单</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <h2>📋 菜单列表</h2>
+        <span id="dishCount" style="font-size:14px; color:#6b7280;"></span>
+      </div>
+      <div class="panel-body">
+        <div class="layout-info" id="layoutInfo"></div>
+        <ul class="dish-list" id="dishList" style="margin-top: 16px;"></ul>
+        <div class="empty-state" id="emptyState">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+          <p>暂无菜品，添加第一个菜品吧</p>
+        </div>
+        
+        <div class="theme-panel">
+          <div class="theme-header">
+            <h3>🎨 节日换肤</h3>
+            <span class="current-theme" id="currentThemeLabel">当前：默认</span>
+          </div>
+          <div class="theme-buttons" id="themeButtons"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let menuData = { dishes: [], layout: {} };
+let ws;
+
+function connectWebSocket() {
+  const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ws = new WebSocket(`${protocol}//${location.host}/ws`);
+
+  ws.onopen = () => {
+    document.getElementById('serverStatus').className = 'status-dot';
+    ws.send(JSON.stringify({ type: 'register', role: 'admin' }));
+  };
+
+  ws.onmessage = (event) => {
+    const msg = JSON.parse(event.data);
+    if (msg.type === 'menu_update') {
+      menuData = msg.data;
+      renderDishes();
+      if (msg.data.theme) {
+        updateThemeUI(msg.data.theme);
+      }
+    } else if (msg.type === 'theme_update') {
+      updateThemeUI(msg.data);
+    }
+  };
+
+  ws.onclose = () => {
+    document.getElementById('serverStatus').className = 'status-dot offline';
+    setTimeout(connectWebSocket, 3000);
+  };
+}
+
+async function previewTranslation() {
+  const name = document.getElementById('dishName').value.trim();
+  const preview = document.getElementById('translationPreview');
+  if (!name) {
+    preview.style.display = 'none';
+    return;
+  }
+  try {
+    const res = await fetch('/api/translate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: name })
+    });
+    const data = await res.json();
+    document.getElementById('previewEn').textContent = data.en;
+    document.getElementById('previewJp').textContent = data.jp;
+    preview.style.display = 'block';
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+async function addDish() {
+  const name = document.getElementById('dishName').value.trim();
+  const price = document.getElementById('dishPrice').value;
+  
+  if (!name || !price) {
+    alert('请输入菜名和价格');
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/dishes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name_zh: name, price: parseFloat(price) })
+    });
+    
+    if (res.ok) {
+      document.getElementById('dishName').value = '';
+      document.getElementById('dishPrice').value = '';
+      document.getElementById('translationPreview').style.display = 'none';
+    }
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+async function deleteDish(id) {
+  if (!confirm('确定要删除这个菜品吗？')) return;
+  try {
+    await fetch(`/api/dishes/${id}`, { method: 'DELETE' });
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function renderDishes() {
+  const list = document.getElementById('dishList');
+  const empty = document.getElementById('emptyState');
+  const count = document.getElementById('dishCount');
+  const layoutInfo = document.getElementById('layoutInfo');
+
+  count.textContent = `共 ${menuData.dishes.length} 道菜`;
+
+  if (menuData.layout && menuData.dishes.length > 0) {
+    const l = menuData.layout;
+    layoutInfo.innerHTML = `
+      <div class="layout-info-item">字号:<strong>${l.fontSize}px</strong></div>
+      <div class="layout-info-item">行距:<strong>${l.lineHeight}px</strong></div>
+      <div class="layout-info-item">价格宽度:<strong>${l.priceWidth}px</strong></div>
+      <div class="layout-info-item">排版:<strong>${l.layoutStyle === 'compact' ? '紧凑' : '标准'}</strong></div>
+    `;
+  } else {
+    layoutInfo.innerHTML = '';
+  }
+
+  if (menuData.dishes.length === 0) {
+    list.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+
+  empty.style.display = 'none';
+  list.innerHTML = menuData.dishes.map(d => `
+    <li class="dish-item">
+      <div class="dish-info">
+        <div class="dish-name-zh">${d.name_zh}</div>
+        <div class="dish-name-trans">
+          <span>EN: ${d.name_en}</span>
+          <span>JP: ${d.name_jp}</span>
+        </div>
+      </div>
+      <div class="dish-price">¥${d.price.toFixed(2)}</div>
+      <div class="dish-actions">
+        <button class="btn btn-danger" onclick="deleteDish('${d.id}')">删除</button>
+      </div>
+    </li>
+  `).join('');
+}
+
+connectWebSocket();
+loadThemes();
+
+let availableThemes = [];
+let currentThemeId = 'default';
+
+async function loadThemes() {
+  try {
+    const res = await fetch('/api/themes');
+    const data = await res.json();
+    availableThemes = data.available;
+    if (data.current) {
+      currentThemeId = data.current.id;
+    }
+    renderThemeButtons();
+    updateThemeUI(data.current);
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function renderThemeButtons() {
+  const container = document.getElementById('themeButtons');
+  container.innerHTML = availableThemes.map(theme => `
+    <div class="theme-btn ${theme.id === currentThemeId ? 'active' : ''}" onclick="changeTheme('${theme.id}')">
+      <div class="theme-btn-emoji">${theme.emoji}</div>
+      <div class="theme-btn-name">${theme.name}</div>
+    </div>
+  `).join('');
+}
+
+async function changeTheme(themeId) {
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify({ type: 'change_theme', themeId }));
+  }
+  try {
+    const res = await fetch(`/api/themes/${themeId}`, { method: 'POST' });
+    const data = await res.json();
+    if (data.success) {
+      currentThemeId = themeId;
+      updateThemeUI(data.theme);
+      renderThemeButtons();
+    }
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function updateThemeUI(theme) {
+  if (!theme) return;
+  currentThemeId = theme.id;
+  document.getElementById('currentThemeLabel').textContent = `当前：${theme.emoji} ${theme.name}`;
+  renderThemeButtons();
+}
+</script>
+</body>
+</html>

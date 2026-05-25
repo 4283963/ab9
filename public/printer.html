@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>后厨打印机 - 菜单打印</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { 
+  font-family: 'Courier New', 'SimHei', monospace; 
+  background: #1a1a1a; 
+  min-height: 100vh; 
+  padding: 20px; 
+  color: #333;
+}
+.printer-frame {
+  max-width: 480px;
+  margin: 0 auto;
+  background: #2d2d2d;
+  border-radius: 8px;
+  padding: 16px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+}
+.printer-header {
+  text-align: center;
+  color: #888;
+  padding: 10px;
+  border-bottom: 1px solid #444;
+  margin-bottom: 16px;
+}
+.printer-header h2 {
+  font-size: 16px;
+  color: #4ade80;
+  margin-bottom: 4px;
+}
+.status-info {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4ade80;
+  animation: blink 1s infinite;
+}
+.status-dot.offline {
+  background: #ef4444;
+  animation: none;
+}
+.status-dot.printing {
+  background: #60a5fa;
+}
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+.paper {
+  background: white;
+  padding: 20px;
+  min-height: 400px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  position: relative;
+}
+.paper::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 8px;
+  background: repeating-linear-gradient(
+    90deg,
+    white,
+    white 4px,
+    #e5e5e5 4px,
+    #e5e5e5 8px
+  );
+}
+.paper-content {
+  padding-top: 10px;
+}
+.restaurant-name {
+  text-align: center;
+  font-size: 20px;
+  font-weight: bold;
+  border-bottom: 2px solid #333;
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+}
+.menu-title {
+  text-align: center;
+  font-size: 14px;
+  color: #666;
+  margin-bottom: 16px;
+}
+.dish-item {
+  padding: 10px 0;
+  border-bottom: 1px dashed #ccc;
+  overflow: hidden;
+}
+.dish-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.dish-names-container {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+.dish-zh {
+  font-size: var(--font-size, 16px);
+  font-weight: bold;
+  line-height: var(--line-height, 26px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dish-en {
+  font-size: calc(var(--font-size, 16px) * 0.65);
+  color: #666;
+  font-style: italic;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dish-jp {
+  font-size: calc(var(--font-size, 16px) * 0.6);
+  color: #666;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.price {
+  font-size: calc(var(--font-size, 16px) * 0.9);
+  font-weight: bold;
+  white-space: nowrap;
+  min-width: var(--price-width, 80px);
+  text-align: right;
+}
+.dots {
+  flex: 1;
+  border-bottom: 2px dotted #999;
+  margin: 0 8px;
+  height: 0;
+  align-self: flex-end;
+  margin-bottom: 4px;
+}
+.print-time {
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid #333;
+  text-align: center;
+  font-size: 11px;
+  color: #888;
+}
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: #999;
+}
+.empty-icon {
+  font-size: 48px;
+  margin-bottom: 12px;
+  opacity: 0.5;
+}
+.empty-text {
+  font-size: 14px;
+}
+.print-controls {
+  margin-top: 16px;
+  display: flex;
+  gap: 10px;
+}
+.btn {
+  flex: 1;
+  padding: 12px;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-print {
+  background: #4ade80;
+  color: #1a1a1a;
+}
+.btn-print:hover {
+  background: #22c55e;
+}
+.btn-clear {
+  background: #ef4444;
+  color: white;
+}
+.btn-clear:hover {
+  background: #dc2626;
+}
+.btn-disabled {
+  background: #666;
+  color: #999;
+  cursor: not-allowed;
+}
+.layout-info {
+  margin-top: 12px;
+  padding: 10px;
+  background: #333;
+  border-radius: 6px;
+  font-size: 12px;
+  color: #888;
+  display: flex;
+  justify-content: space-around;
+}
+.layout-info span {
+  color: #4ade80;
+}
+</style>
+</head>
+<body>
+<div class="printer-frame">
+  <div class="printer-header">
+    <h2>🖨️ 后厨打印机</h2>
+    <div class="status-info">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">连接中...</span>
+    </div>
+  </div>
+  
+  <div class="paper">
+    <div class="paper-content" id="paperContent">
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon">📄</div>
+        <div class="empty-text">等待菜单数据...</div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="print-controls">
+    <button class="btn btn-print" id="printBtn" onclick="printMenu()">打印当前菜单</button>
+    <button class="btn btn-clear" onclick="clearPrint()">清空</button>
+  </div>
+  
+  <div class="layout-info" id="layoutInfo">
+    <span>等待排版数据...</span>
+  </div>
+</div>
+
+<script>
+let menuData = { dishes: [], layout: {} };
+let ws;
+
+function connectWebSocket() {
+  const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ws = new WebSocket(`${protocol}//${location.host}/ws`);
+
+  ws.onopen = () => {
+    document.getElementById('statusDot').className = 'status-dot';
+    document.getElementById('statusText').textContent = '已连接 - 待机中';
+    ws.send(JSON.stringify({ type: 'register', role: 'printer' }));
+  };
+
+  ws.onmessage = (event) => {
+    const msg = JSON.parse(event.data);
+    if (msg.type === 'menu_update') {
+      menuData = msg.data;
+      renderPrintPreview();
+      if (msg.data.theme) {
+        applyPrinterTheme(msg.data.theme);
+      }
+    } else if (msg.type === 'theme_update') {
+      applyPrinterTheme(msg.data);
+      renderPrintPreview();
+    } else if (msg.type === 'print_job') {
+      handlePrintJob(msg.data);
+    }
+  };
+
+  ws.onclose = () => {
+    document.getElementById('statusDot').className = 'status-dot offline';
+    document.getElementById('statusText').textContent = '连接断开';
+    setTimeout(connectWebSocket, 3000);
+  };
+}
+
+function applyLayout() {
+  if (!menuData.layout) return;
+  const l = menuData.layout;
+  const content = document.getElementById('paperContent');
+  content.style.setProperty('--font-size', l.fontSize + 'px');
+  content.style.setProperty('--line-height', l.lineHeight + 'px');
+  content.style.setProperty('--price-width', l.priceWidth + 'px');
+}
+
+function renderPrintPreview() {
+  applyLayout();
+  
+  const content = document.getElementById('paperContent');
+  const layoutInfo = document.getElementById('layoutInfo');
+  const theme = menuData.theme || { id: 'default', printer: { restaurantName: '涉外餐厅', titleText: '=== 菜 单 MENU メニュー ===' } };
+  
+  if (menuData.layout && menuData.dishes.length > 0) {
+    const l = menuData.layout;
+    layoutInfo.innerHTML = `
+      <span>字号: ${l.fontSize}px</span>
+      <span>行距: ${l.lineHeight}px</span>
+      <span>价格宽度: ${l.priceWidth}px</span>
+    `;
+  }
+
+  if (menuData.dishes.length === 0) {
+    content.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">📄</div>
+        <div class="empty-text">暂无菜单数据</div>
+      </div>
+    `;
+    document.getElementById('printBtn').className = 'btn btn-disabled';
+    return;
+  }
+
+  document.getElementById('printBtn').className = 'btn btn-print';
+  
+  content.innerHTML = `
+    <div class="restaurant-name">${theme.printer?.restaurantName || '涉外餐厅'}</div>
+    <div class="menu-title">${theme.printer?.titleText || '=== 菜 单 MENU メニュー ==='}</div>
+    ${menuData.dishes.map(d => `
+      <div class="dish-item">
+        <div class="dish-line">
+          <div class="dish-names-container">
+            <div class="dish-zh">${d.name_zh}</div>
+            <div class="dish-en">${d.name_en}</div>
+            <div class="dish-jp">${d.name_jp}</div>
+          </div>
+          <div class="dish-line" style="min-width: var(--price-width, 80px);">
+            <span class="dots"></span>
+            <span class="price">¥${d.price.toFixed(2)}</span>
+          </div>
+        </div>
+      </div>
+    `).join('')}
+    <div class="print-time">
+      打印时间: ${new Date().toLocaleString('zh-CN')}
+      <br>排版: ${menuData.layout?.layoutStyle === 'compact' ? '紧凑' : '标准'}
+      ${menuData.layout?.fontSize <= 14 ? ' | 已缩至最小字号' : ''}
+      ${theme.printer?.decoration ? ` | ${theme.printer.decoration} ${theme.name}` : ''}
+    </div>
+  `;
+}
+
+function applyPrinterTheme(theme) {
+  if (!theme) return;
+  const printerHeader = document.querySelector('.printer-header h2');
+  if (printerHeader && theme.id !== 'default') {
+    printerHeader.textContent = `🖨️ 后厨打印机 ${theme.emoji || ''}`;
+  } else if (printerHeader) {
+    printerHeader.textContent = '🖨️ 后厨打印机';
+  }
+}
+
+function handlePrintJob(data) {
+  document.getElementById('statusDot').className = 'status-dot printing';
+  document.getElementById('statusText').textContent = '正在打印...';
+  
+  setTimeout(() => {
+    document.getElementById('statusDot').className = 'status-dot';
+    document.getElementById('statusText').textContent = '打印完成 - 待机中';
+  }, 2000);
+}
+
+function printMenu() {
+  if (menuData.dishes.length === 0) return;
+  
+  document.getElementById('statusDot').className = 'status-dot printing';
+  document.getElementById('statusText').textContent = '正在打印菜单...';
+  
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify({
+      type: 'print_request',
+      data: menuData
+    }));
+  }
+  
+  setTimeout(() => {
+    window.print();
+    document.getElementById('statusDot').className = 'status-dot';
+    document.getElementById('statusText').textContent = '打印完成 - 待机中';
+  }, 1500);
+}
+
+function clearPrint() {
+  document.getElementById('paperContent').innerHTML = `
+    <div class="empty-state">
+      <div class="empty-icon">📄</div>
+      <div class="empty-text">已清空，等待新菜单...</div>
+    </div>
+  `;
+}
+
+connectWebSocket();
+</script>
+</body>
+</html>

@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>餐厅菜单 - 平板点餐</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { 
+  font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif; 
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+  min-height: 100vh; 
+  padding: 20px; 
+  color: #1d1d1f;
+}
+.tablet-frame {
+  max-width: 1100px;
+  margin: 0 auto;
+  background: white;
+  border-radius: 24px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  overflow: hidden;
+}
+.header-banner {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 30px;
+  text-align: center;
+}
+.header-banner h1 { font-size: 32px; margin-bottom: 8px; }
+.header-banner p { font-size: 16px; opacity: 0.9; }
+.connection-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255,255,255,0.2);
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 14px;
+  margin-top: 12px;
+}
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4ade80;
+  animation: pulse 2s infinite;
+}
+.status-dot.offline { background: #ef4444; animation: none; }
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+.menu-container {
+  padding: 30px;
+  min-height: 500px;
+}
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--card-margin, 10px);
+}
+.dish-card {
+  background: #fafafa;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: var(--card-padding, 16px);
+  transition: all 0.2s;
+  cursor: pointer;
+}
+.dish-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+  border-color: #667eea;
+}
+.dish-card.selected {
+  border-color: #667eea;
+  background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 100%);
+}
+.dish-names {
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+.dish-zh {
+  font-size: var(--font-size, 20px);
+  font-weight: 700;
+  color: #1d1d1f;
+  line-height: var(--line-height, 32px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.dish-en {
+  font-size: calc(var(--font-size, 20px) * 0.7);
+  color: #6b7280;
+  font-style: italic;
+  line-height: 1.4;
+  margin-top: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.dish-jp {
+  font-size: calc(var(--font-size, 20px) * 0.65);
+  color: #6b7280;
+  line-height: 1.4;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.dish-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 10px;
+  border-top: 1px dashed #e5e7eb;
+}
+.dish-price {
+  font-size: calc(var(--font-size, 20px) * 1.1);
+  font-weight: 700;
+  color: #667eea;
+}
+.dish-price-label {
+  font-size: 12px;
+  color: #9ca3af;
+  margin-right: 4px;
+}
+.select-btn {
+  background: #667eea;
+  color: white;
+  border: none;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.select-btn:hover {
+  background: #5a67d8;
+}
+.select-btn.selected {
+  background: #4ade80;
+}
+.empty-menu {
+  text-align: center;
+  padding: 60px 20px;
+  color: #9ca3af;
+}
+.empty-menu-icon {
+  font-size: 64px;
+  margin-bottom: 16px;
+  opacity: 0.5;
+}
+.empty-menu-text {
+  font-size: 18px;
+}
+.footer-info {
+  background: #f9fafb;
+  padding: 16px 30px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  color: #6b7280;
+}
+.layout-info {
+  display: flex;
+  gap: 12px;
+}
+.layout-info span {
+  background: #e5e7eb;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.theme-decorations {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+.decoration {
+  position: absolute;
+  font-size: 48px;
+  opacity: 0.15;
+  animation: float 6s ease-in-out infinite;
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-20px) rotate(10deg); }
+}
+.tablet-frame {
+  position: relative;
+  z-index: 1;
+}
+@media (max-width: 768px) {
+  .menu-grid { grid-template-columns: 1fr; }
+  .header-banner h1 { font-size: 24px; }
+}
+</style>
+</head>
+<body>
+<div class="tablet-frame">
+  <div class="header-banner">
+    <h1>🍽️ 欢迎光临</h1>
+    <p>Welcome | ようこそ</p>
+    <div class="connection-status">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">连接中...</span>
+    </div>
+  </div>
+  
+  <div class="menu-container" id="menuContainer">
+    <div class="empty-menu" id="emptyMenu">
+      <div class="empty-menu-icon">📋</div>
+      <div class="empty-menu-text">菜单加载中...</div>
+    </div>
+    <div class="menu-grid" id="menuGrid" style="display:none;"></div>
+  </div>
+  
+  <div class="footer-info">
+    <span>📱 平板点餐系统</span>
+    <div class="layout-info" id="layoutInfo"></div>
+  </div>
+</div>
+
+<script>
+let menuData = { dishes: [], layout: {} };
+let ws;
+let selectedDishes = new Set();
+
+function connectWebSocket() {
+  const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ws = new WebSocket(`${protocol}//${location.host}/ws`);
+
+  ws.onopen = () => {
+    document.getElementById('statusDot').className = 'status-dot';
+    document.getElementById('statusText').textContent = '已连接';
+    ws.send(JSON.stringify({ type: 'register', role: 'tablet' }));
+  };
+
+  ws.onmessage = (event) => {
+    const msg = JSON.parse(event.data);
+    if (msg.type === 'menu_update') {
+      menuData = msg.data;
+      renderMenu();
+      if (msg.data.theme) {
+        applyTheme(msg.data.theme);
+      }
+    } else if (msg.type === 'theme_update') {
+      applyTheme(msg.data);
+    }
+  };
+
+  ws.onclose = () => {
+    document.getElementById('statusDot').className = 'status-dot offline';
+    document.getElementById('statusText').textContent = '连接断开，重连中...';
+    setTimeout(connectWebSocket, 3000);
+  };
+}
+
+function applyLayout() {
+  if (!menuData.layout) return;
+  const l = menuData.layout;
+  const container = document.getElementById('menuContainer');
+  container.style.setProperty('--font-size', l.fontSize + 'px');
+  container.style.setProperty('--line-height', l.lineHeight + 'px');
+  container.style.setProperty('--price-width', l.priceWidth + 'px');
+  container.style.setProperty('--card-padding', l.cardPadding + 'px');
+  container.style.setProperty('--card-margin', l.cardMargin + 'px');
+}
+
+function renderMenu() {
+  applyLayout();
+  
+  const grid = document.getElementById('menuGrid');
+  const empty = document.getElementById('emptyMenu');
+  const layoutInfo = document.getElementById('layoutInfo');
+
+  if (menuData.layout && menuData.dishes.length > 0) {
+    const l = menuData.layout;
+    layoutInfo.innerHTML = `
+      <span>字号: ${l.fontSize}px</span>
+      <span>行距: ${l.lineHeight}px</span>
+      <span>${l.layoutStyle === 'compact' ? '紧凑' : '标准'}排版</span>
+    `;
+  }
+
+  if (menuData.dishes.length === 0) {
+    grid.style.display = 'none';
+    empty.style.display = 'block';
+    empty.querySelector('.empty-menu-text').textContent = '暂无菜品，请等待菜单更新';
+    return;
+  }
+
+  empty.style.display = 'none';
+  grid.style.display = 'grid';
+  
+  grid.innerHTML = menuData.dishes.map(d => `
+    <div class="dish-card ${selectedDishes.has(d.id) ? 'selected' : ''}" onclick="toggleDish('${d.id}')">
+      <div class="dish-names">
+        <div class="dish-zh">${d.name_zh}</div>
+        <div class="dish-en">${d.name_en}</div>
+        <div class="dish-jp">${d.name_jp}</div>
+      </div>
+      <div class="dish-bottom">
+        <div class="dish-price">
+          <span class="dish-price-label">¥</span>${d.price.toFixed(2)}
+        </div>
+        <button class="select-btn ${selectedDishes.has(d.id) ? 'selected' : ''}">
+          ${selectedDishes.has(d.id) ? '✓ 已选' : '选择'}
+        </button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleDish(id) {
+  if (selectedDishes.has(id)) {
+    selectedDishes.delete(id);
+  } else {
+    selectedDishes.add(id);
+  }
+  renderMenu();
+}
+
+function applyTheme(theme) {
+  if (!theme || !theme.tablet) return;
+  
+  const tabletTheme = theme.tablet;
+  
+  document.body.style.background = tabletTheme.background;
+  document.body.style.color = tabletTheme.textColor;
+  
+  const headerBanner = document.querySelector('.header-banner');
+  if (headerBanner) {
+    headerBanner.style.background = tabletTheme.headerBg;
+  }
+  
+  const tabletFrame = document.querySelector('.tablet-frame');
+  if (tabletFrame) {
+    tabletFrame.style.background = theme.id === 'default' ? 'white' : 'rgba(0, 0, 0, 0.3)';
+    tabletFrame.style.backdropFilter = 'blur(10px)';
+  }
+  
+  const footerInfo = document.querySelector('.footer-info');
+  if (footerInfo) {
+    footerInfo.style.background = theme.id === 'default' ? '#f9fafb' : 'rgba(0, 0, 0, 0.2)';
+    footerInfo.style.color = theme.id === 'default' ? '#6b7280' : 'rgba(255,255,255,0.8)';
+  }
+  
+  const styleId = 'theme-dynamic-styles';
+  let styleEl = document.getElementById(styleId);
+  if (!styleEl) {
+    styleEl = document.createElement('style');
+    styleEl.id = styleId;
+    document.head.appendChild(styleEl);
+  }
+  styleEl.textContent = `
+    .dish-card {
+      background: ${tabletTheme.cardBg} !important;
+      border-color: ${tabletTheme.cardBorder} !important;
+      color: ${tabletTheme.textColor};
+    }
+    .dish-zh { color: ${tabletTheme.textColor} !important; }
+    .dish-en, .dish-jp { color: ${tabletTheme.textColor === '#fff' || tabletTheme.textColor === '#f5f5f5' ? 'rgba(255,255,255,0.7)' : '#6b7280'} !important; }
+    .dish-price { color: ${tabletTheme.accentColor} !important; }
+    .dish-price-label { color: ${tabletTheme.textColor === '#fff' || tabletTheme.textColor === '#f5f5f5' ? 'rgba(255,255,255,0.6)' : '#9ca3af'} !important; }
+    .select-btn { background: ${tabletTheme.accentColor} !important; }
+    .select-btn:hover { filter: brightness(1.1); }
+    .select-btn.selected { background: #4ade80 !important; }
+    .dish-bottom { border-top-color: ${tabletTheme.cardBorder} !important; }
+    .layout-info span { background: ${theme.id === 'default' ? '#e5e7eb' : 'rgba(255,255,255,0.1)'} !important; color: ${tabletTheme.textColor} !important; }
+    .empty-menu { color: ${tabletTheme.textColor === '#fff' || tabletTheme.textColor === '#f5f5f5' ? 'rgba(255,255,255,0.6)' : '#9ca3af'} !important; }
+  `;
+  
+  renderDecorations(theme);
+}
+
+function renderDecorations(theme) {
+  let decorContainer = document.getElementById('themeDecorations');
+  if (decorContainer) {
+    decorContainer.remove();
+  }
+  
+  if (!theme.tablet.decorativeElements || theme.id === 'default') return;
+  
+  decorContainer = document.createElement('div');
+  decorContainer.id = 'themeDecorations';
+  decorContainer.className = 'theme-decorations';
+  
+  const decorations = {
+    mid_autumn: ['🌕', '⭐', '🏮', '🌙', '✨'],
+    spring_festival: ['🏮', '🧧', '🎆', '🎇', '✨'],
+    christmas: ['❄️', '🎄', '⭐', '🎁', '✨'],
+    dragon_boat: ['🐉', '🌿', '🍃', '💧', '🌊']
+  };
+  
+  const emojis = decorations[theme.id] || ['✨'];
+  const positions = [
+    { top: '10%', left: '5%', delay: '0s' },
+    { top: '15%', right: '10%', delay: '1s' },
+    { top: '40%', left: '3%', delay: '2s' },
+    { top: '60%', right: '5%', delay: '0.5s' },
+    { top: '80%', left: '8%', delay: '1.5s' },
+    { top: '25%', left: '45%', delay: '3s' },
+    { top: '70%', right: '15%', delay: '2.5s' }
+  ];
+  
+  positions.forEach((pos, i) => {
+    const decor = document.createElement('div');
+    decor.className = 'decoration';
+    decor.textContent = emojis[i % emojis.length];
+    decor.style.top = pos.top;
+    if (pos.left) decor.style.left = pos.left;
+    if (pos.right) decor.style.right = pos.right;
+    decor.style.animationDelay = pos.delay;
+    decorContainer.appendChild(decor);
+  });
+  
+  document.body.appendChild(decorContainer);
+}
+
+connectWebSocket();
+</script>
+</body>
+</html>
